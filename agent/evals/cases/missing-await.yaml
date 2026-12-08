@@ -1,0 +1,10 @@
+id: missing-await
+description: Refactor drops an await, so a Promise is stored as the job and errors are never caught.
+fixture: collection-app
+edits:
+  - file: src/hooks/useEnrichment.ts
+    find: '      const job = await startEnrichment(collectionId);'
+    replace: '      const job = startEnrichment(collectionId) as unknown as EnrichmentJob;'
+    bug: true
+    bug_type: async
+    note: The Promise is stored as the job, so job.id/status are undefined and rejections escape the try/catch.

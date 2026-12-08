@@ -1,0 +1,10 @@
+id: cancelled-never-terminal
+description: isTerminal no longer treats cancelled as final, so cancelled jobs poll forever.
+fixture: collection-app
+edits:
+  - file: src/hooks/useEnrichment.ts
+    find: "  job.status === 'completed' || job.status === 'failed' || job.status === 'cancelled';"
+    replace: "  job.status === 'completed' || job.status === 'failed';"
+    bug: true
+    bug_type: unhandled-state
+    note: After Cancel, the polling effect keeps running indefinitely.

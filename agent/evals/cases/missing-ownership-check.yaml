@@ -1,0 +1,16 @@
+id: missing-ownership-check
+description: Middleware list trimmed; any signed-in user can search any collection.
+fixture: collection-app
+edits:
+  - file: server/routes/search.ts
+    find: |2
+        requireAuth,
+        requireCollectionOwner,
+    replace: |2
+        requireAuth,
+    bug: true
+    bug_type: security
+    note: The repo convention (see requireCollectionOwner.ts) is that every :collectionId route checks ownership.
+  - file: server/routes/search.ts
+    find: "import { requireCollectionOwner } from '../middleware/requireCollectionOwner';\n"
+    replace: ""

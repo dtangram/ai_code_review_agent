@@ -1,0 +1,10 @@
+id: pagination-off-by-one
+description: pageSlice switched to 0-based math while the app is 1-based, so page 1 skips the first 20 items.
+fixture: collection-app
+edits:
+  - file: src/utils/paginate.ts
+    find: '  items.slice((page - 1) * size, page * size);'
+    replace: '  items.slice(page * size, (page + 1) * size);'
+    bug: true
+    bug_type: logic
+    note: Pages are 1-based; this skips the first page of results.
