@@ -14,6 +14,10 @@ Code review is slow and inconsistent, and most AI coding tools hide their reason
 - **Publish-back (`api/app/services/github.service.ts`)** — accepted findings can be posted as a real GitHub PR review (`POST /api/reviews/:id/publish`) via `pulls.reviews`, so corrections land where the actual fix happens — on the PR itself — rather than staying in a separate app.
 - **Frontend (`react/src`)** — a `useAgentReview` custom hook consumes the SSE stream and exposes trace + comment state via Context API to the `TracePanel` and `ReviewComment` components. A `useReviewHistory` hook backs the `ReviewHistory` list, and `PublishButton` sends only human-accepted comments to GitHub.
 
+## Python agent service
+
+The agent also runs as a Python service in [`agent/`](agent/README.md) (FastAPI, Pydantic, pytest). Set `AGENT_SERVICE_URL` in `api/.env` and Express sends reviews there instead of running the Node agent; the UI doesn't change. The Python version searches a snapshot of the PR's head commit instead of GitHub's rate-limited code search, can read files, checks every finding's line against the diff before it can reach GitHub, and reports tokens and cost. `agent/evals/` holds a planted-bug benchmark that compares the two agents.
+
 ## Tech stack
 
 | Layer | Tools |
@@ -22,6 +26,7 @@ Code review is slow and inconsistent, and most AI coding tools hide their reason
 | Backend | Node.js, Express, TypeScript, Zod |
 | Database | PostgreSQL |
 | AI | Claude API (tool use / agentic loop) |
+| Agent service | Python, FastAPI, Pydantic, httpx, pytest |
 | Testing | Jest, React Testing Library |
 
 ## Project structure

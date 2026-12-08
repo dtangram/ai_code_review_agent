@@ -1,0 +1,57 @@
+name: Python agent
+
+on:
+  push:
+    paths: ["agent/**", ".github/workflows/agent.yml"]
+  pull_request:
+    paths: ["agent/**", ".github/workflows/agent.yml"]
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: "Benchmark profile: new, legacy or both"
+        default: "both"
+      repeat:
+        description: "Runs per case"
+        default: "1"
+
+defaults:
+  run:
+    working-directory: agent
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: agent/.python-version
+          cache: pip
+          cache-dependency-path: agent/requirements-dev.txt
+      - run: pip install -r requirements-dev.txt
+      - run: python -m evals.build   # every case still applies to its fixture
+      - run: pytest -q
+
+  benchmark:
+    # Costs API credits, so it runs only when started by hand from the Actions tab.
+    if: github.event_name == 'workflow_dispatch'
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: agent/.python-version
+          cache: pip
+          cache-dependency-path: agent/requirements-dev.txt
+      - run: pip install -r requirements-dev.txt
+      - run: python -m evals.run --profile "${{ inputs.profile }}" --repeat "${{ inputs.repeat }}" --judge --min-recall 0.7
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      - if: always()
+        run: cat evals/results/*.md >> "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-results
+          path: agent/evals/results/

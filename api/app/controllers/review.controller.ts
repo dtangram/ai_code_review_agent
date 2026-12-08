@@ -1,5 +1,6 @@
 import type { Request, Response } from 'express';
 import { runCodeReviewAgent } from '../services/agent.service';
+import { runRemoteReviewAgent } from '../services/agentProxy.service';
 import { publishReviewToGithub, fetchPullRequestTitle } from '../services/github.service';
 import { ALLOWED_REPOS, isAllowedRepo } from '../consts/agent.consts';
 import {
@@ -9,7 +10,7 @@ import {
   getReviewById,
   listReviews,
 } from '../db/models/review.model';
-import { closeSse, initSse, sendSseEvent } from '../utils/sse';
+import { closeSse, initSse, sendSseEvent, startSseHeartbeat } from '../utils/sse';
 import { logServerError } from '../utils/errors';
 import { validatePublishReview, validateReviewIdParam, validateReviewRequest } from '../utils/validation';
 
@@ -49,9 +50,15 @@ export const startReview = async (req: Request, res: Response): Promise<void> =>
   }
 
   initSse(res);
+  const stopHeartbeat = startSseHeartbeat(res);
+
+  // Feature flag: with AGENT_SERVICE_URL set, the Python service (agent/) runs
+  // the review and this server relays its events. Unset, the in-process Node
+  // agent runs as before, so the switch is one config var either way.
+  const runAgent = process.env.AGENT_SERVICE_URL ? runRemoteReviewAgent : runCodeReviewAgent;
 
   try {
-    const comments = await runCodeReviewAgent(request, (event) => sendSseEvent(res, event));
+    const comments = await runAgent(request, (event) => sendSseEvent(res, event));
     await completeReview(reviewId, comments);
     sendSseEvent(res, {
       type: 'done',
@@ -68,6 +75,7 @@ export const startReview = async (req: Request, res: Response): Promise<void> =>
       timestamp: new Date().toISOString(),
     });
   } finally {
+    stopHeartbeat();
     closeSse(res);
   }
 };

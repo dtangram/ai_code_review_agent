@@ -1,0 +1,15 @@
+id: removed-error-display
+description: A tidy-up of the enrichment section drops the error message, so failures to start are silent.
+fixture: collection-app
+edits:
+  - file: src/components/Search.tsx
+    find: |2
+              {enrichmentError && <p role="alert" className={styles.enrichmentError}>{enrichmentError}</p>}
+
+    replace: ""
+    bug: true
+    bug_type: removed-behavior
+    note: enrichmentError is still set by the hook but never rendered.
+  - file: src/components/Search.tsx
+    find: '        <h3 id="enrich-heading">Fill in missing details</h3>'
+    replace: '        <h3 id="enrich-heading">Complete your collection data</h3>'

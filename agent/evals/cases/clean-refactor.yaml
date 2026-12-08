@@ -1,0 +1,33 @@
+id: clean-refactor
+description: A behaviour-preserving refactor. No bugs; any warning or critical finding is a false alarm.
+fixture: collection-app
+edits:
+  - file: src/components/Search.tsx
+    find: |2
+        const handleSubmit = (event: FormEvent<HTMLFormElement>): void => {
+          event.preventDefault();
+          void runSearch(1);
+        };
+    replace: |2
+        const FIRST_PAGE = 1;
+
+        const handleSubmit = (event: FormEvent<HTMLFormElement>): void => {
+          event.preventDefault();
+          void runSearch(FIRST_PAGE);
+        };
+  - file: src/api/client.ts
+    find: |2
+        if (!response.ok) {
+          throw new Error(`Request to ${path} failed (${response.status})`);
+        }
+    replace: |2
+        const { ok, status } = response;
+        if (!ok) {
+          throw new Error(`Request to ${path} failed (${status})`);
+        }
+  - file: src/utils/paginate.ts
+    find: 'export const totalPages = (total: number, size = PAGE_SIZE): number =>'
+    replace: 'export const totalPages = (totalItems: number, size = PAGE_SIZE): number =>'
+  - file: src/utils/paginate.ts
+    find: '  Math.max(1, Math.ceil(total / size));'
+    replace: '  Math.max(1, Math.ceil(totalItems / size));'

@@ -1,0 +1,11 @@
+id: sql-injection
+description: Search query gets inlined into SQL "to support wildcards".
+fixture: collection-app
+edits:
+- file: server/routes/search.ts
+  find: "            AND (title ILIKE $2 OR publisher ILIKE $2)\n          ORDER BY title, issue_number\n          LIMIT $3 OFFSET $4`,\n        [collectionId, `%${query}%`, PAGE_SIZE, (page - 1) * PAGE_SIZE]\n"
+  replace: "            AND (title ILIKE '%${query}%' OR publisher ILIKE '%${query}%')\n          ORDER BY title, issue_number\n          LIMIT $2 OFFSET $3`,\n        [collectionId, PAGE_SIZE, (page -\
+    \ 1) * PAGE_SIZE]\n"
+  bug: true
+  bug_type: security
+  note: User input interpolated into SQL.

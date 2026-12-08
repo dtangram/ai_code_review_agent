@@ -1,0 +1,17 @@
+id: interval-leak
+description: Polling effect loses its cleanup, so intervals pile up and keep polling after unmount.
+fixture: collection-app
+edits:
+  - file: src/hooks/useEnrichment.ts
+    find: |2
+          }, POLL_INTERVAL_MS);
+
+          return () => clearInterval(timer);
+    replace: |2
+          }, POLL_INTERVAL_MS);
+    bug: true
+    bug_type: resource-leak
+    note: No clearInterval; every job update starts another interval.
+  - file: src/hooks/useEnrichment.ts
+    find: 'const POLL_INTERVAL_MS = 2000;'
+    replace: 'const POLL_INTERVAL_MS = 1500;'
