@@ -4,7 +4,7 @@ import { useReviewContext } from '../../context/ReviewContext';
 import { isPostable } from '../../hooks/useAgentReview';
 import StatusBadge from '../StatusBadge/StatusBadge';
 import { fileInPullUrl } from '../../utils/githubLinks';
-import { parseSuggestedFix, splitInlineCode } from '../../utils/suggestedFix';
+import { parseInline, parseSuggestedFix } from '../../utils/suggestedFix';
 import { BreakablePath } from '../../utils/breakablePath';
 import type { ReviewComment as ReviewCommentType } from '../../types/review.types';
 import styles from './reviewComment.module.scss';
@@ -13,12 +13,15 @@ interface ReviewCommentProps {
   comment: ReviewCommentType;
 }
 
-/** Prose with `inline code` shown as code */
+/** Prose with Claude's inline Markdown (`code`, **bold**, *italic*) shown as formatting, not symbols */
 const RichText = ({ text }: { text: string }): JSX.Element => (
   <>
-    {splitInlineCode(text).map(({ code, text: part }, index) =>
-      code ? <code key={index}>{part}</code> : <span key={index}>{part}</span>
-    )}
+    {parseInline(text).map(({ kind, text: part }, index) => {
+      if (kind === 'code') return <code key={index}>{part}</code>;
+      if (kind === 'strong') return <strong key={index}>{part}</strong>;
+      if (kind === 'em') return <em key={index}>{part}</em>;
+      return <span key={index}>{part}</span>;
+    })}
   </>
 );
 

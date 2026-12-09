@@ -34,13 +34,25 @@ export const parseSuggestedFix = (fix: string): FixSegment[] => {
 const looksLikeCode = (text: string): boolean =>
   text.includes('\n') && /[{};]|=>|^\s{2,}\S/m.test(text);
 
-/** `inline code` in prose, the only Markdown the explanations really use */
-export const splitInlineCode = (text: string): Array<{ code: boolean; text: string }> =>
+export interface InlinePart {
+  kind: 'text' | 'code' | 'strong' | 'em';
+  text: string;
+}
+
+// The inline Markdown Claude uses in explanations: `code`, **bold**, *italic*.
+// Code is matched first, so stars inside backticks stay literal (`a * b`).
+const INLINE = /(`[^`\n]+`|\*\*[^*\n]+\*\*|(?<![\w*])\*[^*\s][^*\n]*?\*(?![\w*]))/;
+
+/** Splits prose into plain text and the inline Markdown inside it */
+export const parseInline = (text: string): InlinePart[] =>
   text
-    .split(/(`[^`\n]+`)/)
+    .split(INLINE)
     .filter(Boolean)
-    .map((part) =>
-      part.startsWith('`') && part.endsWith('`') && part.length > 2
-        ? { code: true, text: part.slice(1, -1) }
-        : { code: false, text: part }
-    );
+    .map((part): InlinePart => {
+      if (part.length > 2 && part.startsWith('`') && part.endsWith('`')) return { kind: 'code', text: part.slice(1, -1) };
+      if (part.length > 4 && part.startsWith('**') && part.endsWith('**')) return { kind: 'strong', text: part.slice(2, -2) };
+      if (part.length > 2 && part.startsWith('*') && part.endsWith('*') && !part.startsWith('**')) {
+        return { kind: 'em', text: part.slice(1, -1) };
+      }
+      return { kind: 'text', text: part };
+    });
