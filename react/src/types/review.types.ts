@@ -37,4 +37,23 @@ export interface ReviewSummary {
   createdAt: string;
 }
 
-export type ReviewRunState = 'idle' | 'running' | 'completed' | 'error';
+export type ReviewRunState = 'idle' | 'running' | 'completed' | 'error' | 'cancelled';
+
+export interface ReviewTarget {
+  repoOwner: string;
+  repoName: string;
+  pullNumber: number;
+}
+
+// A full review from GET /api/reviews/:id. Comments come back without a
+// status: accept/dismiss decisions live only in the browser until published.
+export interface ReviewRecord extends Omit<ReviewSummary, 'comments'> {
+  comments: Array<Omit<ReviewComment, 'status'>>;
+}
+
+export interface PullSummary {
+  number: number;
+  title: string;
+  state: 'open' | 'closed' | 'merged';
+  updatedAt: string;
+}

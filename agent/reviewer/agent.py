@@ -84,6 +84,11 @@ class AgentOptions:
         return self == AgentOptions.legacy()
 
 
+def plural(count: int, word: str) -> str:
+    """'1 comment', '3 comments': labels in the trace read as sentences, not 'comment(s)'."""
+    return f"{count} {word}" if count == 1 else f"{count} {word}s"
+
+
 def _event(type_: str, label: str, detail: str | None = None) -> AgentEvent:
     return AgentEvent(type=type_, label=label, detail=detail)
 
@@ -276,7 +281,7 @@ class ReviewAgent:
                     # (GitHub would 422 the whole review) goes back to Claude to fix,
                     # as long as there are turns left. On the last turn it's coerced.
                     if problems and not is_final:
-                        emit(_event("tool_result", f"Review needs fixes: {len(problems)} issue(s)", "\n".join(problems)))
+                        emit(_event("tool_result", f"Review needs fixes: {plural(len(problems), 'issue')}", "\n".join(problems)))
                         results.append(
                             {
                                 "type": "tool_result",
@@ -315,13 +320,13 @@ class ReviewAgent:
         emit(
             _event(
                 "tool_result",
-                f"{usage.total_tokens:,} tokens · ~${cost:.3f} · {duration:.0f}s · {usage.model_calls} model call(s)",
+                f"{usage.total_tokens:,} tokens · ~${cost:.3f} · {duration:.0f}s · {plural(usage.model_calls, 'model call')}",
             )
         )
         emit(
             _event(
                 "done",
-                f"Review complete: {len(comments)} comment(s)",
+                f"Review complete: {plural(len(comments), 'comment')}",
                 json.dumps([c.model_dump() for c in comments]),
             )
         )

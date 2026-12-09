@@ -6,6 +6,3 @@ export const SEVERITY_LABELS: Record<string, string> = {
   warning: 'Warning',
   critical: 'Critical',
 };
-
-export const EMPTY_STATE_MESSAGE =
-  'Enter a repository and pull request number to start a review.';

@@ -8,6 +8,17 @@ html {
   color-scheme: dark;
 }
 
+// Browser default margins on text made every trace step and history row
+// twice as tall as intended; spacing comes from each component's gap instead
+h1,
+h2,
+h3,
+h4,
+p,
+figure {
+  margin: 0;
+}
+
 body {
   margin: 0;
   background: v.$color-bg;

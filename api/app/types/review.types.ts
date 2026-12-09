@@ -49,3 +49,10 @@ export interface PullFile {
   additions: number;
   deletions: number;
 }
+
+export interface PullSummary {
+  number: number;
+  title: string;
+  state: 'open' | 'closed' | 'merged';
+  updatedAt: string;
+}

@@ -135,7 +135,7 @@ def test_review_streams_same_event_shape_as_node(api):
     assert response.headers["content-type"].startswith("text/event-stream")
     events = [json.loads(chunk[len("data: "):]) for chunk in response.text.split("\n\n") if chunk.startswith("data: ")]
     labels = [e["label"] for e in events]
-    assert labels[:2] == ["Fetching changed files", "Found 1 changed file(s)"]
+    assert labels[:2] == ["Fetching changed files", "Found 1 changed file"]
     assert events[-1]["type"] == "done"
     comments = json.loads(events[-1]["detail"])
     assert comments[0]["severity"] == "critical" and "id" in comments[0]

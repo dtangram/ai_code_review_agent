@@ -1,0 +1,59 @@
+@use '../../styles/variables' as v;
+@use '../../styles/mixins' as m;
+@use '../../styles/placeholders';
+
+.panel {
+  @include m.card;
+}
+
+.heading {
+  @extend %panel-heading;
+}
+
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: v.$space-md;
+
+  @include m.respond-to('md') {
+    grid-template-columns: 1fr;
+  }
+}
+
+.step {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-xs;
+  padding: v.$space-md;
+  border: 1px solid v.$color-border;
+  border-radius: v.$radius-md;
+  background: v.$color-bg;
+}
+
+.icon {
+  @include m.icon-chip(v.$color-accent-text);
+  width: 2.25rem;
+  height: 2.25rem;
+  margin-bottom: v.$space-2xs;
+}
+
+.number {
+  font-size: v.$font-size-xs;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: v.$color-text-secondary;
+}
+
+.title {
+  font-size: v.$font-size-md;
+  font-weight: 600;
+}
+
+.text {
+  font-size: v.$font-size-sm;
+  color: v.$color-text-secondary;
+}

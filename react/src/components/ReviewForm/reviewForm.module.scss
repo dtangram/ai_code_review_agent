@@ -7,15 +7,22 @@
   @include m.card-raised;
   display: flex;
   flex-wrap: wrap;
-  gap: v.$space-sm;
-  align-items: flex-end;
+  gap: v.$space-md;
+  align-items: flex-start;
 }
 
+// Plain divs, not fieldsets: a fieldset brings the browser's grooved border,
+// which drew a second box around every control
 .field {
   display: flex;
   flex-direction: column;
   gap: v.$space-xs;
-  flex: 1 1 160px;
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.fieldWide {
+  flex: 2 1 280px;
 }
 
 .label {
@@ -23,20 +30,25 @@
   align-items: center;
   gap: v.$space-xs;
   font-size: v.$font-size-sm;
+  font-weight: 600;
   color: v.$color-text-secondary;
 }
 
 .input {
   @include m.focus-ring;
+  width: 100%;
+  height: v.$control-height;
   background: v.$color-bg;
-  border: 1px solid v.$color-border;
+  border: 1px solid v.$color-border-strong;
   border-radius: v.$radius-sm;
   color: v.$color-text-primary;
-  padding: v.$space-xs v.$space-sm;
+  padding: 0 v.$space-sm;
+  font-family: inherit;
   font-size: v.$font-size-base;
+  text-overflow: ellipsis;
   transition: border-color v.$transition-fast, box-shadow v.$transition-fast;
 
-  &:hover {
+  &:hover:not(:disabled) {
     border-color: v.$color-accent;
   }
 
@@ -44,6 +56,21 @@
     border-color: v.$color-accent;
     box-shadow: 0 0 0 3px v.$color-accent-muted;
   }
+
+  &:disabled {
+    cursor: not-allowed;
+    color: v.$color-text-secondary;
+    opacity: 0.7;
+  }
+}
+
+select.input {
+  appearance: none;
+  padding-right: 2.25rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238991a8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  cursor: pointer;
 }
 
 .hint {
@@ -58,8 +85,12 @@
   align-items: center;
   justify-content: center;
   gap: v.$space-xs;
+  height: v.$control-height;
+  // Lines the button up with the inputs, under their labels
+  margin-top: calc(#{v.$font-size-sm} * 1.5 + #{v.$space-xs});
   background: v.$color-accent;
   color: white;
+  white-space: nowrap;
 
   &:hover:not(:disabled) {
     background: color.adjust(v.$color-accent, $lightness: -8%);
@@ -67,22 +98,17 @@
 
   @include m.respond-to('sm') {
     width: 100%;
+    margin-top: 0;
   }
 }
 
-.spinner {
-  animation: spin 900ms linear infinite;
+.cancel {
+  background: transparent;
+  border-color: v.$color-border-strong;
+  color: v.$color-text-primary;
 
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
-  }
-}
-
-@keyframes spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
+  &:hover:not(:disabled) {
+    background: rgba($color: v.$color-severity-critical, $alpha: 0.12);
+    border-color: v.$color-severity-critical;
   }
 }
