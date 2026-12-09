@@ -16,6 +16,9 @@ import styles from './main.module.scss';
 
 const FILTER_OPTIONS: FindingsFilter[] = ['all', ...SEVERITIES];
 
+/** Lines of body text in each placeholder card; varied so they read as content */
+const SKELETON_CARDS = [3, 2, 4];
+
 const formatDate = (isoString: string): string =>
   new Date(isoString).toLocaleDateString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 
@@ -79,10 +82,32 @@ const FindingsPanel = (): JSX.Element => {
       )}
 
       {isWaitingOnFindings && (
-        <p className={styles.waiting} role="status">
-          <Loader2 size={15} strokeWidth={2.25} className={styles.loadingSpinner} aria-hidden="true" />
-          Findings appear here when the agent finishes. Follow along in the trace.
-        </p>
+        <>
+          <p className={styles.waiting} role="status">
+            <Loader2 size={15} strokeWidth={2.25} className={styles.loadingSpinner} aria-hidden="true" />
+            Findings appear here when the agent finishes. Follow along in the trace.
+          </p>
+          {/* Placeholder cards in the shape of a finding, so the column isn't
+              empty while the trace grows beside it */}
+          <ul className={styles.skeletonList} aria-hidden="true">
+            {SKELETON_CARDS.map((lines) => (
+              <li key={lines} className={styles.skeletonCard}>
+                <span className={styles.skeletonRow}>
+                  <span className={`${styles.skeleton} ${styles.skeletonBadge}`} />
+                  <span className={`${styles.skeleton} ${styles.skeletonPath}`} />
+                </span>
+                <span className={`${styles.skeleton} ${styles.skeletonTitle}`} />
+                {Array.from({ length: lines }, (_, index) => (
+                  <span key={index} className={`${styles.skeleton} ${styles.skeletonLine}`} />
+                ))}
+                <span className={styles.skeletonRow}>
+                  <span className={`${styles.skeleton} ${styles.skeletonButton}`} />
+                  <span className={`${styles.skeleton} ${styles.skeletonButton}`} />
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
 
       {isFinishedEmpty && <p className={styles.waiting}>No findings. The agent didn't flag anything in this pull request.</p>}
@@ -121,7 +146,11 @@ const ReviewResults = (): JSX.Element => {
       {!hasStarted && <EmptyState />}
 
       {hasStarted && (
-        <div className={`${styles.grid} ${pastReview ? styles['grid--single'] : ''}`.trim()}>
+        <div
+          className={[styles.grid, pastReview ? styles['grid--single'] : '', runState === 'running' ? styles['grid--running'] : '']
+            .filter(Boolean)
+            .join(' ')}
+        >
           <FindingsPanel />
           {!pastReview && <TracePanel />}
         </div>

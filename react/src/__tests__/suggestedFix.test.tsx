@@ -1,4 +1,4 @@
-import { parseSuggestedFix, splitInlineCode } from '../utils/suggestedFix';
+import { parseInline, parseSuggestedFix } from '../utils/suggestedFix';
 
 describe('parseSuggestedFix', () => {
   it('splits Markdown fences into prose and code, without the fences', () => {
@@ -24,12 +24,40 @@ describe('parseSuggestedFix', () => {
   });
 });
 
-describe('splitInlineCode', () => {
+describe('parseInline', () => {
   it('marks `backticked` words as code', () => {
-    expect(splitInlineCode('Set `pointer-events: none` here')).toEqual([
-      { code: false, text: 'Set ' },
-      { code: true, text: 'pointer-events: none' },
-      { code: false, text: ' here' },
+    expect(parseInline('Set `pointer-events: none` here')).toEqual([
+      { kind: 'text', text: 'Set ' },
+      { kind: 'code', text: 'pointer-events: none' },
+      { kind: 'text', text: ' here' },
+    ]);
+  });
+
+  it('turns **bold** and *italic* into formatting', () => {
+    expect(parseInline('In the **unauthenticated** header, `.container` *is* always last')).toEqual([
+      { kind: 'text', text: 'In the ' },
+      { kind: 'strong', text: 'unauthenticated' },
+      { kind: 'text', text: ' header, ' },
+      { kind: 'code', text: '.container' },
+      { kind: 'text', text: ' ' },
+      { kind: 'em', text: 'is' },
+      { kind: 'text', text: ' always last' },
+    ]);
+  });
+
+  it('leaves stars that aren\'t formatting alone', () => {
+    expect(parseInline('Use `a * b` and 2 * 3 * 4')).toEqual([
+      { kind: 'text', text: 'Use ' },
+      { kind: 'code', text: 'a * b' },
+      { kind: 'text', text: ' and 2 * 3 * 4' },
+    ]);
+  });
+
+  it('keeps the selector in `[class*=nav]` literal', () => {
+    expect(parseInline('Target `nav[class*=\'styles_nav__\']` instead')).toEqual([
+      { kind: 'text', text: 'Target ' },
+      { kind: 'code', text: "nav[class*='styles_nav__']" },
+      { kind: 'text', text: ' instead' },
     ]);
   });
 });
