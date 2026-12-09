@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { GitBranch, GitPullRequest, Play, Square } from 'lucide-react';
 import { useReviewForm } from '../../hooks/useReviewForm';
 import type { PullSummary } from '../../types/review.types';
@@ -33,6 +34,34 @@ const ReviewForm = (): JSX.Element => {
   } = useReviewForm();
 
   const isLocked = isRunning || isLoadingRepos;
+
+  // Stopping throws away the tokens already spent, so Cancel asks once, in
+  // place. A modal would cover the trace the reviewer is deciding about.
+  const [isConfirming, setIsConfirming] = useState(false);
+  const keepGoingRef = useRef<HTMLButtonElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const wasConfirming = useRef(false);
+
+  // Focus goes to the safe choice, so a second Enter or Space keeps the review
+  useEffect(() => {
+    if (isConfirming) keepGoingRef.current?.focus();
+    else if (wasConfirming.current && isRunning) cancelRef.current?.focus();
+    wasConfirming.current = isConfirming;
+  }, [isConfirming, isRunning]);
+
+  // The question goes away by itself if the review finishes first
+  useEffect(() => {
+    if (!isRunning) setIsConfirming(false);
+  }, [isRunning]);
+
+  const stopReview = (): void => {
+    setIsConfirming(false);
+    cancelReview();
+  };
+
+  const handleConfirmKey = ({ key }: KeyboardEvent<HTMLDivElement>): void => {
+    if (key === 'Escape') setIsConfirming(false);
+  };
 
   return (
     <form className={styles.form} onSubmit={handleSubmit} aria-label="Start a code review">
@@ -109,13 +138,37 @@ const ReviewForm = (): JSX.Element => {
         )}
       </div>
 
-      {isRunning ? (
-        <button className={`${styles.submit} ${styles.cancel}`} type="button" onClick={cancelReview}>
+      {/* Separate keys make these different elements. With one shared element,
+          React turned Cancel into the submit button mid-click, and the browser
+          finished the click as a submit: Cancel started a new review. */}
+      {isRunning && isConfirming && (
+        <div key="confirm" className={styles.confirm} role="group" aria-labelledby="stopQuestion" onKeyDown={handleConfirmKey}>
+          <span id="stopQuestion" className={styles.confirmQuestion}>
+            Stop this review?
+          </span>
+          <button type="button" className={`${styles.confirmButton} ${styles.confirmStop}`} onClick={stopReview}>
+            <Square size={13} strokeWidth={2.5} aria-hidden="true" />
+            Stop
+          </button>
+          <button ref={keepGoingRef} type="button" className={styles.confirmButton} onClick={() => setIsConfirming(false)}>
+            Keep going
+          </button>
+        </div>
+      )}
+      {isRunning && !isConfirming && (
+        <button
+          key="cancel"
+          ref={cancelRef}
+          className={`${styles.submit} ${styles.cancel}`}
+          type="button"
+          onClick={() => setIsConfirming(true)}
+        >
           <Square size={13} strokeWidth={2.5} aria-hidden="true" />
           Cancel review
         </button>
-      ) : (
-        <button className={styles.submit} type="submit" disabled={isLocked || !selectedRepo || !pullNumber}>
+      )}
+      {!isRunning && (
+        <button key="start" className={styles.submit} type="submit" disabled={isLocked || !selectedRepo || !pullNumber}>
           <Play size={15} strokeWidth={2.25} aria-hidden="true" />
           Start review
         </button>

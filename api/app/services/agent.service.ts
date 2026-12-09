@@ -46,7 +46,8 @@ const runTool = async (
 
 export const runCodeReviewAgent = async (
   request: ReviewRequest,
-  emit: EmitFn
+  emit: EmitFn,
+  signal?: AbortSignal
 ): Promise<ReviewComment[]> => {
   const { repoOwner, repoName, pullNumber } = request;
 
@@ -58,6 +59,7 @@ export const runCodeReviewAgent = async (
   ];
 
   for (let turn = 0; turn < MAX_AGENT_TURNS; turn += 1) {
+    signal?.throwIfAborted();
     const isFinalTurn = turn === MAX_AGENT_TURNS - 1;
 
     const response = await anthropic.messages.create({
@@ -73,7 +75,7 @@ export const runCodeReviewAgent = async (
         ? { type: 'tool', name: 'submit_review' }
         : { type: 'any' },
       messages,
-    });
+    }, { signal });
 
     const { content } = response;
 

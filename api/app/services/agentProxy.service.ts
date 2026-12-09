@@ -35,7 +35,8 @@ const parseComments = ({ detail }: AgentEvent): ReviewComment[] | null => {
 
 export const runRemoteReviewAgent = async (
   request: ReviewRequest,
-  emit: EmitFn
+  emit: EmitFn,
+  signal?: AbortSignal
 ): Promise<ReviewComment[]> => {
   const baseUrl = (process.env.AGENT_SERVICE_URL ?? '').replace(/\/$/, '');
   const response = await fetch(`${baseUrl}/review`, {
@@ -45,6 +46,9 @@ export const runRemoteReviewAgent = async (
       'X-Agent-Secret': process.env.AGENT_SHARED_SECRET ?? '',
     },
     body: JSON.stringify(request),
+    // Aborting closes this connection; the Python service sees the disconnect
+    // and cancels its agent task, so a cancelled review stops spending tokens
+    signal,
   });
 
   const { ok, status, body } = response;

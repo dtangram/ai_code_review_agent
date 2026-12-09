@@ -140,6 +140,13 @@ const TracePanel = (): JSX.Element => {
     if (nearBottom) list.scrollTop = list.scrollHeight;
   }, [steps.length, isRunning]);
 
+  // Once it's done, the trace reads from the first step again. Left where
+  // following stopped, it opened mid-list with the top step cut off.
+  useEffect(() => {
+    const list = listRef.current;
+    if (list && !isRunning) list.scrollTop = 0;
+  }, [isRunning]);
+
   const latest = steps[steps.length - 1];
   const announcement =
     latest?.kind === 'tool' ? `${latest.label}${latest.meta ? `, ${latest.meta}` : ''}` : latest?.kind === 'note' ? latest.label : '';

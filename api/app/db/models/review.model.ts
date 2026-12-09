@@ -59,6 +59,11 @@ export const failReview = async (id: string): Promise<void> => {
   await pool.query(`UPDATE reviews SET status = 'failed' WHERE id = $1`, [id]);
 };
 
+// A cancelled review has no findings worth keeping, so it leaves no row in history
+export const deleteReview = async (id: string): Promise<void> => {
+  await pool.query(`DELETE FROM reviews WHERE id = $1`, [id]);
+};
+
 export const getReviewById = async (id: string): Promise<ReviewRecord | null> => {
   const { rows } = await pool.query(`SELECT * FROM reviews WHERE id = $1`, [id]);
   const [row] = rows;
