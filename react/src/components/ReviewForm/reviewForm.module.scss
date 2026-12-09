@@ -112,3 +112,78 @@ select.input {
     border-color: v.$color-severity-critical;
   }
 }
+
+// "Stop this review?" sits where the Cancel button was, at the same height,
+// so the form doesn't jump
+.confirm {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: v.$space-xs;
+  min-height: v.$control-height;
+  margin-top: calc(#{v.$font-size-sm} * 1.5 + #{v.$space-xs});
+  animation: confirm-in v.$transition-base;
+
+  @include m.respond-to('sm') {
+    width: 100%;
+    margin-top: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+.confirmQuestion {
+  font-size: v.$font-size-sm;
+  font-weight: 600;
+  white-space: nowrap;
+  margin-right: v.$space-2xs;
+
+  @include m.respond-to('sm') {
+    width: 100%;
+  }
+}
+
+.confirmButton {
+  @extend %button-base;
+  @include m.focus-ring;
+  display: inline-flex;
+  align-items: center;
+  gap: v.$space-xs;
+  height: v.$control-height;
+  background: transparent;
+  border-color: v.$color-border-strong;
+  color: v.$color-text-primary;
+  white-space: nowrap;
+
+  &:hover {
+    border-color: v.$color-text-secondary;
+  }
+
+  @include m.respond-to('sm') {
+    flex: 1;
+    justify-content: center;
+  }
+}
+
+.confirmStop {
+  background: rgba($color: v.$color-severity-critical, $alpha: 0.16);
+  border-color: v.$color-severity-critical;
+
+  &:hover {
+    background: rgba($color: v.$color-severity-critical, $alpha: 0.26);
+    border-color: v.$color-severity-critical;
+  }
+}
+
+@keyframes confirm-in {
+  from {
+    opacity: 0;
+    transform: translateY(-2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

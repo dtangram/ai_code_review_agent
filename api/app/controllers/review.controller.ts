@@ -6,6 +6,7 @@ import { ALLOWED_REPOS, isAllowedRepo } from '../consts/agent.consts';
 import {
   completeReview,
   createReview,
+  deleteReview,
   failReview,
   getReviewById,
   listReviews,
@@ -57,13 +58,20 @@ export const startReview = async (req: Request, res: Response): Promise<void> =>
   initSse(res);
   const stopHeartbeat = startSseHeartbeat(res);
 
+  // The browser closing the stream (Cancel review, or leaving the page) stops
+  // the agent instead of letting it run, and bill, to the end unseen
+  const cancel = new AbortController();
+  res.on('close', () => {
+    if (!res.writableEnded) cancel.abort();
+  });
+
   // Feature flag: with AGENT_SERVICE_URL set, the Python service (agent/) runs
   // the review and this server relays its events. Unset, the in-process Node
   // agent runs as before, so the switch is one config var either way.
   const runAgent = process.env.AGENT_SERVICE_URL ? runRemoteReviewAgent : runCodeReviewAgent;
 
   try {
-    const comments = await runAgent(request, (event) => sendSseEvent(res, event));
+    const comments = await runAgent(request, (event) => sendSseEvent(res, event), cancel.signal);
     await completeReview(reviewId, comments);
     sendSseEvent(res, {
       type: 'done',
@@ -72,6 +80,10 @@ export const startReview = async (req: Request, res: Response): Promise<void> =>
       timestamp: new Date().toISOString(),
     });
   } catch (err) {
+    if (cancel.signal.aborted) {
+      await deleteReview(reviewId).catch((deleteErr) => logServerError('startReview:deleteReview', deleteErr));
+      return;
+    }
     logServerError('startReview:runCodeReviewAgent', err);
     await failReview(reviewId);
     sendSseEvent(res, {
