@@ -34,16 +34,39 @@ The agent also runs as a Python service in [`agent/`](agent/README.md) (FastAPI,
 ```
 ai-code-review-agent/
   package.json    # root: installs & runs api + react together
+  .github/
+    workflows/
+      agent.yml     # pytest on push; planted-bug benchmark on demand
   api/
     app/
       config/       # DB connection
       consts/       # prompts, tool definitions
-      controllers/  # request handling
+      controllers/  # request handling; picks Node or Python agent via
+                      the AGENT_SERVICE_URL
       db/           # schema + models
       routes/       # Express routes
-      services/     # agent loop, GitHub API
+      services/     # Node agent loop, GitHub API, proxy to the Python agent service
       types/        # shared TypeScript types
-      utils/        # validation (Zod), SSE helper
+      utils/        # validation (Zod), SSE helper + heartbeat
+  agent/            # Python agent service (FastAPI), deployed as its own Heroku app
+    reviewer/
+      main.py       # FastAPI app: POST /review streams events over SSE, GET /health
+      agent.py      # Claude tool-use loop, findings validated against the diff
+      repo.py       # local search + read_file over a snapshot of the PR head commit
+      github.py     # PR metadata, changed files, tarball download with retry/backoff
+      diff.py       # diff parsing + line-number annotation
+      prompts.py    # system prompt, tool definitions
+      schemas.py    # Pydantic models (same JSON shape as the TypeScript types)
+      dedupe.py     # merges near-duplicate findings
+      config.py     # settings from environment variables
+    tests/          # pytest: agent loop, tools, GitHub client, API, scorer
+    evals/
+      fixtures/     # small React + Express app the bugs are planted in
+      cases/        # one YAML file per planted bug (plus a clean PR)
+      build.py      # applies a case's edits and builds the diff
+      score.py      # recall, precision, false alarms, cost
+      run.py        # benchmark runner: new vs legacy profile requirements.txt,
+                      Procfile, .python-version, README.md
   react/
     src/
       App.tsx       # thin wrapper: provides ReviewContext, renders Main
