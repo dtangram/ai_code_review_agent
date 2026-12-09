@@ -1,4 +1,4 @@
-import type { PullFile } from '../types/review.types';
+import type { PullFile, PullSummary } from '../types/review.types';
 
 const GITHUB_API_BASE = 'https://api.github.com';
 
@@ -88,6 +88,40 @@ export const searchRepoCode = async (
     .slice(0, 8)
     .map(({ path }) => `- ${path}`)
     .join('\n');
+};
+
+// Recent PRs for the form's picker, so nobody has to know PR numbers. Closed
+// and merged PRs are included on purpose: the demo repos' interesting PRs are
+// mostly merged already, and a review still reads their diff fine.
+export const listPullRequests = async (
+  owner: string,
+  repo: string,
+  limit = 30
+): Promise<PullSummary[]> => {
+  const response = await fetch(
+    `${GITHUB_API_BASE}/repos/${owner}/${repo}/pulls?state=all&sort=updated&direction=desc&per_page=${limit}`,
+    { headers: githubHeaders() }
+  );
+
+  const { ok, status } = response;
+  if (!ok) {
+    throw new Error(`GitHub API error listing PRs: ${status}`);
+  }
+
+  const pulls = (await response.json()) as Array<{
+    number: number;
+    title: string;
+    state: 'open' | 'closed';
+    merged_at: string | null;
+    updated_at: string;
+  }>;
+
+  return pulls.map(({ number, title, state, merged_at: mergedAt, updated_at: updatedAt }) => ({
+    number,
+    title,
+    state: mergedAt ? 'merged' : state,
+    updatedAt,
+  }));
 };
 
 export interface PublishComment {

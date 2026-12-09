@@ -12,6 +12,7 @@
 
   @include m.respond-to('sm') {
     padding: v.$space-md;
+    gap: v.$space-md;
   }
 }
 
@@ -19,7 +20,6 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  text-align: left;
   gap: v.$space-xs;
 }
 
@@ -28,9 +28,9 @@
   align-items: center;
   flex-wrap: wrap;
   gap: v.$space-sm;
-  font-size: clamp(1.25rem, 5vw, #{v.$font-size-xl});
-  margin: 0;
-  color: v.$color-accent;
+  font-size: clamp(1.375rem, 5vw, #{v.$font-size-xl});
+  line-height: 1.2;
+  color: v.$color-accent-text;
 
   svg {
     flex-shrink: 0;
@@ -38,14 +38,17 @@
 }
 
 .subtitle {
+  max-width: 62ch;
   color: v.$color-text-secondary;
-  margin: 0;
 }
 
+// Findings are the result, so they get the wide column; the trace sits beside
+// them as supporting detail. DOM order puts findings first for screen readers
+// and on phones, where the columns stack.
 .grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: v.$space-lg;
+  grid-template-columns: minmax(0, 1fr) v.$trace-width;
+  gap: v.$space-md;
   align-items: start;
 
   @include m.respond-to('md') {
@@ -53,15 +56,24 @@
   }
 }
 
+.grid--single {
+  grid-template-columns: 1fr;
+}
+
 .findingsPanel {
   @include m.card;
   display: flex;
   flex-direction: column;
-  height: v.$panel-height;
+  gap: v.$space-sm;
+  min-width: 0;
+}
 
-  @include m.respond-to('sm') {
-    height: 320px;
-  }
+.findingsHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: v.$space-xs v.$space-sm;
 }
 
 .findingsHeading {
@@ -69,7 +81,23 @@
   display: flex;
   align-items: center;
   gap: v.$space-xs;
-  flex-shrink: 0;
+  margin: 0;
+}
+
+.prLink {
+  @include m.focus-ring;
+  display: inline-flex;
+  align-items: center;
+  gap: v.$space-2xs;
+  font-family: v.$font-family-mono;
+  font-size: v.$font-size-sm;
+  color: v.$color-accent-text;
+  border-radius: v.$radius-sm;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
 }
 
 .countPill {
@@ -81,33 +109,63 @@
   padding: 0 v.$space-xs;
   border-radius: 999px;
   background: v.$color-accent-muted;
-  color: v.$color-accent;
+  color: v.$color-accent-text;
   font-size: v.$font-size-sm;
   font-weight: 700;
 }
 
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: v.$space-xs;
+  padding: v.$space-xs v.$space-sm;
+  border-radius: v.$radius-sm;
+  border: 1px solid v.$color-border;
+  background: rgba(255, 255, 255, 0.03);
+  color: v.$color-text-secondary;
+  font-size: v.$font-size-sm;
+
+  svg {
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+}
+
+.notice--warning {
+  border-color: rgba($color: v.$color-severity-warning, $alpha: 0.45);
+  background: rgba($color: v.$color-severity-warning, $alpha: 0.08);
+  color: v.$color-text-primary;
+
+  svg {
+    color: v.$color-severity-warning;
+  }
+}
+
 .filterRow {
   list-style: none;
-  margin: 0 0 v.$space-sm;
+  margin: 0;
   padding: 0;
   display: flex;
   flex-wrap: wrap;
   gap: v.$space-xs;
-  flex-shrink: 0;
 }
 
 .filterChip {
   @include m.focus-ring;
-  border: 1px solid v.$color-border;
+  display: inline-flex;
+  align-items: center;
+  gap: v.$space-xs;
+  border: 1px solid v.$color-border-strong;
   background: transparent;
   color: v.$color-text-secondary;
   border-radius: 999px;
   padding: 3px v.$space-sm;
+  font: inherit;
   font-size: v.$font-size-sm;
   cursor: pointer;
   transition: border-color v.$transition-fast, color v.$transition-fast;
 
-  &:hover {
+  &:hover:not(:disabled) {
     border-color: v.$color-accent;
     color: v.$color-text-primary;
   }
@@ -115,24 +173,35 @@
   &[aria-pressed='true'] {
     border-color: v.$color-accent;
     background: v.$color-accent-muted;
-    color: v.$color-accent;
+    color: v.$color-accent-text;
+  }
+
+  // A filter with nothing in it is shown, so the scale is visible, but can't be picked
+  &:disabled {
+    cursor: default;
+    border-color: v.$color-border;
+    opacity: 0.55;
   }
 }
 
-.findingsLoading {
+.chipCount {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.waiting {
   display: flex;
   align-items: center;
   gap: v.$space-xs;
-  margin: 0 0 v.$space-sm;
-  padding: v.$space-sm;
-  border: 1px dashed v.$color-border;
+  padding: v.$space-md;
+  border: 1px dashed v.$color-border-strong;
   border-radius: v.$radius-sm;
   color: v.$color-text-secondary;
   font-size: v.$font-size-sm;
-  flex-shrink: 0;
 }
 
 .loadingSpinner {
+  flex-shrink: 0;
   animation: spin 900ms linear infinite;
 
   @media (prefers-reduced-motion: reduce) {
@@ -151,10 +220,11 @@
 
 .filterEmpty {
   color: v.$color-text-secondary;
-  font-size: v.$font-size-base;
   padding: v.$space-sm 0;
 }
 
+// No inner scrollbar: the page scrolls, and the publish bar sticks to the
+// bottom of the panel as you go
 .commentList {
   list-style: none;
   margin: 0;
@@ -162,19 +232,24 @@
   display: flex;
   flex-direction: column;
   gap: v.$space-sm;
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  @include m.custom-scrollbar;
 }
 
 .errorBanner {
   display: flex;
   align-items: center;
   gap: v.$space-xs;
-  background: rgba(217, 83, 79, 0.12);
+  background: rgba($color: v.$color-severity-critical, $alpha: 0.12);
   border: 1px solid v.$color-severity-critical;
-  color: v.$color-severity-critical;
+  color: v.$color-text-primary;
   border-radius: v.$radius-sm;
   padding: v.$space-sm;
+
+  svg {
+    color: v.$color-severity-critical;
+    flex-shrink: 0;
+  }
+}
+
+.visuallyHidden {
+  @include m.visually-hidden;
 }

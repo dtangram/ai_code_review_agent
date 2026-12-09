@@ -6,14 +6,18 @@
   @include m.card;
   display: flex;
   flex-direction: column;
-  gap: v.$space-xs;
+  gap: v.$space-sm;
+  transition: border-color v.$transition-fast, background-color v.$transition-fast;
 
   &.comment--accepted {
-    border-color: v.$color-severity-suggestion;
+    border-color: rgba($color: v.$color-severity-suggestion, $alpha: 0.6);
+    background: linear-gradient(rgba($color: v.$color-severity-suggestion, $alpha: 0.05), transparent 40%), v.$color-surface;
   }
 
   &.comment--dismissed {
-    opacity: 0.5;
+    padding-block: v.$space-sm;
+    box-shadow: none;
+    background: transparent;
   }
 }
 
@@ -21,56 +25,154 @@
   .sev--#{$severity} {
     @include m.severity-border($severity);
 
-    .fix {
+    .codeBlock {
       @include m.severity-fix-bg($severity);
     }
   }
 }
 
+// Badge first, then the file: the badge sits in the same spot on every card
 .header {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  justify-content: space-between;
-  gap: v.$space-sm;
+  gap: v.$space-xs v.$space-sm;
 }
 
 .path {
+  @include m.focus-ring;
   display: inline-flex;
   align-items: center;
   gap: v.$space-xs;
   min-width: 0;
-  overflow-wrap: anywhere;
   font-family: v.$font-family-mono;
   font-size: v.$font-size-sm;
   color: v.$color-text-secondary;
+  border-radius: v.$radius-sm;
+
+  span {
+    overflow-wrap: break-word;
+    min-width: 0;
+  }
+
+  svg {
+    flex-shrink: 0;
+  }
+}
+
+a.path {
+  text-decoration: none;
+
+  &:hover {
+    color: v.$color-accent-text;
+    text-decoration: underline;
+  }
 }
 
 .summary {
   font-size: v.$font-size-md;
   font-weight: 600;
-  margin: 0;
+  line-height: 1.35;
 }
 
 .explanation {
   font-size: v.$font-size-base;
   color: v.$color-text-secondary;
-  margin: 0;
+}
+
+.summary,
+.explanation,
+.fixText {
+  code {
+    font-family: v.$font-family-mono;
+    font-size: 0.875em;
+    padding: 0.1em 0.35em;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.07);
+    color: v.$color-text-primary;
+  }
 }
 
 .fix {
-  font-family: v.$font-family-mono;
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-xs;
+}
+
+.fixHeading {
+  font-size: v.$font-size-xs;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: v.$color-text-secondary;
+}
+
+.fixText {
   font-size: v.$font-size-sm;
+  color: v.$color-text-primary;
+}
+
+.codeBlock {
+  margin: 0;
+  border-radius: v.$radius-sm;
+  overflow: hidden;
   background: v.$color-bg;
   border: 1px solid v.$color-border;
+
+  pre {
+    margin: 0;
+    padding: v.$space-sm;
+    overflow-x: auto;
+    @include m.custom-scrollbar;
+  }
+
+  code {
+    font-family: v.$font-family-mono;
+    font-size: v.$font-size-sm;
+    line-height: 1.55;
+    color: v.$color-text-primary;
+    white-space: pre;
+  }
+}
+
+.codeBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: v.$space-2xs v.$space-2xs v.$space-2xs v.$space-sm;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  font-family: v.$font-family-mono;
+  font-size: v.$font-size-xs;
+  color: v.$color-text-secondary;
+}
+
+.copyButton,
+.undoButton {
+  @include m.focus-ring;
+  display: inline-flex;
+  align-items: center;
+  gap: v.$space-2xs;
+  background: none;
+  border: 1px solid transparent;
   border-radius: v.$radius-sm;
-  padding: v.$space-sm;
-  white-space: pre-wrap;
+  padding: v.$space-2xs v.$space-xs;
+  font: inherit;
+  font-size: v.$font-size-xs;
+  font-weight: 600;
+  color: v.$color-text-secondary;
+  cursor: pointer;
+
+  &:hover {
+    color: v.$color-text-primary;
+    border-color: v.$color-border-strong;
+  }
 }
 
 .actions {
   display: flex;
-  gap: v.$space-xs;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: v.$space-xs v.$space-sm;
 }
 
 .actionButton {
@@ -90,24 +192,49 @@
   &:hover {
     background: rgba($color: v.$color-severity-suggestion, $alpha: 0.12);
   }
-
-  &[aria-pressed='true'] {
-    background: v.$color-severity-suggestion;
-    color: v.$color-bg;
-  }
 }
 
 .dismissButton {
-  border-color: v.$color-border;
+  border-color: v.$color-border-strong;
   color: v.$color-text-secondary;
 
   &:hover {
     border-color: v.$color-text-secondary;
     color: v.$color-text-primary;
   }
+}
 
-  &[aria-pressed='true'] {
-    border-color: v.$color-text-secondary;
-    color: v.$color-text-primary;
-  }
+.acceptedTag {
+  display: inline-flex;
+  align-items: center;
+  gap: v.$space-xs;
+  font-size: v.$font-size-sm;
+  font-weight: 600;
+  color: v.$color-severity-suggestion;
+}
+
+.noteTag {
+  font-size: v.$font-size-sm;
+  color: v.$color-text-secondary;
+}
+
+.dismissedRow {
+  display: flex;
+  align-items: center;
+  gap: v.$space-xs;
+  color: v.$color-text-secondary;
+  font-size: v.$font-size-sm;
+}
+
+.dismissedTitle {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-decoration: line-through;
+}
+
+.visuallyHidden {
+  @include m.visually-hidden;
 }

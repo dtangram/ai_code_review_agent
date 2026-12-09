@@ -10,6 +10,11 @@ export const reviewIdParamSchema = z.object({
   id: z.string().uuid('id must be a valid UUID'),
 });
 
+export const repoParamSchema = z.object({
+  owner: z.string().min(1),
+  repo: z.string().min(1),
+});
+
 export const publishReviewSchema = z.object({
   comments: z
     .array(
@@ -27,3 +32,5 @@ export const validateReviewRequest = (payload: unknown) => reviewRequestSchema.s
 export const validateReviewIdParam = (payload: unknown) => reviewIdParamSchema.safeParse(payload);
 
 export const validatePublishReview = (payload: unknown) => publishReviewSchema.safeParse(payload);
+
+export const validateRepoParam = (payload: unknown) => repoParamSchema.safeParse(payload);

@@ -1,5 +1,12 @@
 import { API_BASE_URL } from '../consts';
-import type { AgentEvent, ReviewComment, ReviewFormValues, ReviewSummary } from '../types/review.types';
+import type {
+  AgentEvent,
+  PullSummary,
+  ReviewComment,
+  ReviewFormValues,
+  ReviewRecord,
+  ReviewSummary,
+} from '../types/review.types';
 
 interface StreamHandlers {
   onEvent: (event: AgentEvent) => void;
@@ -9,7 +16,8 @@ interface StreamHandlers {
 
 export const startReviewStream = async (
   values: ReviewFormValues,
-  handlers: StreamHandlers
+  handlers: StreamHandlers,
+  signal?: AbortSignal
 ): Promise<void> => {
   const { repoOwner, repoName, pullNumber } = values;
   const { onEvent, onError, onClose } = handlers;
@@ -18,6 +26,7 @@ export const startReviewStream = async (
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ repoOwner, repoName, pullNumber: Number(pullNumber) }),
+    signal,
   });
 
   const { ok, body } = response;
@@ -104,4 +113,23 @@ export const fetchAllowedRepos = async (): Promise<string[]> => {
   }
   const { repos } = (await response.json()) as { repos: string[] };
   return repos;
+};
+
+export const fetchReview = async (id: string): Promise<ReviewRecord> => {
+  const response = await fetch(`${API_BASE_URL}/api/reviews/${id}`);
+  const { ok } = response;
+  if (!ok) {
+    throw new Error("Couldn't load this review.");
+  }
+  return (await response.json()) as ReviewRecord;
+};
+
+export const fetchPulls = async (repo: string): Promise<PullSummary[]> => {
+  const response = await fetch(`${API_BASE_URL}/api/reviews/allowed-repos/${repo}/pulls`);
+  const { ok } = response;
+  if (!ok) {
+    throw new Error("Couldn't load pull requests.");
+  }
+  const { pulls } = (await response.json()) as { pulls: PullSummary[] };
+  return pulls;
 };

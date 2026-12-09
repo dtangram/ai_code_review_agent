@@ -24,7 +24,7 @@ const runTool = async (
     const files = await fetchPullFiles(repoOwner, repoName, pullNumber);
     emit({
       type: 'tool_result',
-      label: `Found ${files.length} changed file(s)`,
+      label: `Found ${files.length} changed ${files.length === 1 ? 'file' : 'files'}`,
       detail: files.map(({ filename }) => filename).join(', '),
       timestamp: nowIso(),
     });
@@ -101,7 +101,7 @@ export const runCodeReviewAgent = async (
       }));
       emit({
         type: 'done',
-        label: `Review complete: ${comments.length} comment(s)`,
+        label: `Review complete: ${comments.length} ${comments.length === 1 ? 'comment' : 'comments'}`,
         detail: JSON.stringify(comments),
         timestamp: nowIso(),
       });

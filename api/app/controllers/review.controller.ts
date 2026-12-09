@@ -1,7 +1,7 @@
 import type { Request, Response } from 'express';
 import { runCodeReviewAgent } from '../services/agent.service';
 import { runRemoteReviewAgent } from '../services/agentProxy.service';
-import { publishReviewToGithub, fetchPullRequestTitle } from '../services/github.service';
+import { publishReviewToGithub, fetchPullRequestTitle, listPullRequests } from '../services/github.service';
 import { ALLOWED_REPOS, isAllowedRepo } from '../consts/agent.consts';
 import {
   completeReview,
@@ -12,7 +12,12 @@ import {
 } from '../db/models/review.model';
 import { closeSse, initSse, sendSseEvent, startSseHeartbeat } from '../utils/sse';
 import { logServerError } from '../utils/errors';
-import { validatePublishReview, validateReviewIdParam, validateReviewRequest } from '../utils/validation';
+import {
+  validatePublishReview,
+  validateRepoParam,
+  validateReviewIdParam,
+  validateReviewRequest,
+} from '../utils/validation';
 
 export const startReview = async (req: Request, res: Response): Promise<void> => {
   const { body } = req;
@@ -169,4 +174,28 @@ export const listReviewsHandler = async (_req: Request, res: Response): Promise<
 
 export const listAllowedReposHandler = (_req: Request, res: Response): void => {
   res.status(200).json({ repos: ALLOWED_REPOS });
+};
+
+export const listPullsHandler = async (req: Request, res: Response): Promise<void> => {
+  const { params } = req;
+  const parsed = validateRepoParam(params);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.flatten() });
+    return;
+  }
+
+  const { owner, repo } = parsed.data;
+
+  if (!isAllowedRepo(owner, repo)) {
+    res.status(403).json({ error: 'This demo only lists pull requests for a fixed set of repos.' });
+    return;
+  }
+
+  try {
+    const pulls = await listPullRequests(owner, repo);
+    res.status(200).json({ pulls });
+  } catch (err) {
+    logServerError('listPullsHandler', err);
+    res.status(502).json({ error: "Couldn't load pull requests from GitHub." });
+  }
 };

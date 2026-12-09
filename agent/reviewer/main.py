@@ -16,7 +16,7 @@ from anthropic import AsyncAnthropic
 from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.responses import StreamingResponse
 
-from .agent import ReviewAgent
+from .agent import ReviewAgent, plural
 from .config import Settings
 from .github import GitHubClient, GitHubError, build_repo_context
 from .schemas import AgentEvent, ReviewRequest
@@ -76,7 +76,7 @@ async def review(
                 emit(
                     AgentEvent(
                         type="tool_result",
-                        label=f"Found {len(repo.pull_files)} changed file(s)",
+                        label=f"Found {plural(len(repo.pull_files), 'changed file')}",
                         detail=", ".join(f.filename for f in repo.pull_files),
                     )
                 )

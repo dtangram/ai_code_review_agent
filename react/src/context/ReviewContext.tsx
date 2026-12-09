@@ -1,24 +1,8 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import { useAgentReview } from '../hooks/useAgentReview';
-import type {
-  AgentEvent,
-  ReviewComment,
-  ReviewFormValues,
-  ReviewRunState,
-} from '../types/review.types';
 
-interface ReviewContextValue {
-  runState: ReviewRunState;
-  trace: AgentEvent[];
-  comments: ReviewComment[];
-  reviewId: string | null;
-  errorMessage: string | null;
-  publishedUrl: string | null;
-  isPublishing: boolean;
-  startReview: (values: ReviewFormValues) => Promise<void>;
-  setCommentStatus: (id: string, status: ReviewComment['status']) => void;
-  publishAcceptedComments: () => Promise<void>;
-}
+// Whatever useAgentReview returns, so the two never drift apart
+type ReviewContextValue = ReturnType<typeof useAgentReview>;
 
 const ReviewContext = createContext<ReviewContextValue | undefined>(undefined);
 
