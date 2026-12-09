@@ -31,6 +31,9 @@ const NOTE_ICONS: Record<NoteStep['tone'], LucideIcon> = {
   error: CircleX,
 };
 
+/** Matches respond-to('md') in _mixins.scss, where the two columns stack */
+const STACKED_LAYOUT = '(max-width: 960px)';
+
 /** Steps longer than this get a "Show all" toggle instead of a wall of text */
 const LONG_THOUGHT = 160;
 
@@ -118,10 +121,15 @@ const TracePanel = (): JSX.Element => {
   const [isOpen, setIsOpen] = useState(true);
   const listRef = useRef<HTMLOListElement>(null);
 
-  // Open while the agent works; fold to a one-line summary once it's done,
-  // so the findings get the attention. The reviewer can open it again.
+  // Side by side, the trace has its own column, so it stays open after the
+  // review. Stacked on a narrow screen it sits between the findings and the
+  // history, so it folds to its summary line when the review finishes.
   useEffect(() => {
-    setIsOpen(isRunning || runState === 'error');
+    if (isRunning || runState === 'error') {
+      setIsOpen(true);
+      return;
+    }
+    if (window.matchMedia?.(STACKED_LAYOUT).matches) setIsOpen(false);
   }, [isRunning, runState]);
 
   // Follow the newest step, unless the reader has scrolled up to look at one
